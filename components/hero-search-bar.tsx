@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CalendarDays,
+  ChevronDown,
   FileText,
   LayoutGrid,
   MapPin,
@@ -109,7 +110,35 @@ export function HeroSearchBar() {
     if (!index) loadIndex().then(setIndex);
   };
 
-  const close = useCallback(() => setOpen(false), []);
+  // Cerrar con animación (la hoja baja y el fondo se desvanece)
+  const [closing, setClosing] = useState(false);
+  const close = useCallback(() => {
+    inputRef.current?.blur();
+    setClosing(true);
+    window.setTimeout(() => {
+      setOpen(false);
+      setClosing(false);
+      setDragY(0);
+    }, 180);
+  }, []);
+
+  // Deslizar la hoja hacia abajo para cerrarla (celular)
+  const [dragY, setDragY] = useState(0);
+  const dragStart = useRef<number | null>(null);
+  const dragHandlers = {
+    onTouchStart: (e: React.TouchEvent) => {
+      dragStart.current = e.touches[0].clientY;
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      if (dragStart.current === null) return;
+      setDragY(Math.max(0, e.touches[0].clientY - dragStart.current));
+    },
+    onTouchEnd: () => {
+      dragStart.current = null;
+      if (dragY > 90) close();
+      else setDragY(0);
+    },
+  };
 
   // Bloquear el scroll de la página y cerrar con Escape mientras está abierto
   useEffect(() => {
@@ -159,13 +188,26 @@ export function HeroSearchBar() {
 
   const overlay = (
     <div
-      className="fixed inset-0 z-[100] flex flex-col bg-white sm:items-center sm:bg-black/40 sm:p-6 sm:pt-20"
+      className={`fixed inset-0 z-[100] flex flex-col bg-black/40 pt-[max(2.5rem,calc(env(safe-area-inset-top)+1.5rem))] duration-200 motion-reduce:animate-none sm:items-center sm:p-6 sm:pt-20 ${
+        closing ? "animate-out fade-out fill-mode-forwards" : "animate-in fade-in"
+      }`}
       onClick={(e) => e.target === e.currentTarget && close()}
       role="dialog"
       aria-modal="true"
       aria-label="Buscar"
     >
-      <div className="flex min-h-0 w-full flex-1 flex-col bg-white sm:max-w-xl sm:flex-none sm:overflow-hidden sm:rounded-2xl sm:shadow-2xl">
+      <div
+        style={dragY ? { transform: `translateY(${dragY}px)`, transition: "none" } : undefined}
+        className={`flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl transition-transform duration-200 motion-reduce:animate-none sm:max-w-xl sm:flex-none sm:rounded-2xl ${
+          closing
+            ? "animate-out slide-out-to-bottom-full fill-mode-forwards sm:slide-out-to-bottom-0 sm:fade-out sm:zoom-out-95"
+            : "animate-in slide-in-from-bottom-full sm:slide-in-from-bottom-0 sm:fade-in sm:zoom-in-95"
+        }`}
+      >
+        {/* Agarradera para deslizar hacia abajo (celular) */}
+        <div {...dragHandlers} className="flex touch-none justify-center pb-1 pt-2 sm:hidden" aria-hidden>
+          <span className="h-1 w-10 rounded-full bg-[#2e1b40]/20" />
+        </div>
         {/* Barra de búsqueda */}
         <form
           role="search"
@@ -173,7 +215,8 @@ export function HeroSearchBar() {
             e.preventDefault();
             submit();
           }}
-          className="flex items-center gap-1 border-b border-[#4c2f92]/15 px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]"
+          {...dragHandlers}
+          className="flex items-center gap-1 border-b border-[#4c2f92]/15 px-2 pb-2 sm:pt-2"
         >
           <button
             type="button"
@@ -181,7 +224,8 @@ export function HeroSearchBar() {
             aria-label="Cerrar búsqueda"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#2e1b40] active:bg-[#4c2f92]/10"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ChevronDown className="h-5 w-5 sm:hidden" />
+            <ArrowLeft className="hidden h-5 w-5 sm:block" />
           </button>
           <input
             ref={inputRef}
