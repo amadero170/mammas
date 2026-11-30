@@ -55,18 +55,11 @@ export function facebookUrl(value: string | null | undefined): string | null {
 }
 
 /**
- * Link a Google Maps: usa el link guardado; si no hay, arma una búsqueda con
- * el texto de la dirección para que igual se pueda abrir el mapa.
+ * Link a Google Maps, solo si se guardó uno. No se arma una búsqueda con el texto
+ * de la dirección: Maps puede no encontrar el punto o llevar a uno equivocado.
  */
-export function mapsUrl(
-  link: string | null | undefined,
-  direccion: string | null | undefined
-): string | null {
-  const fromLink = externalUrl(link);
-  if (fromLink) return fromLink;
-  const text = clean(direccion);
-  if (!text) return null;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(text)}`;
+export function mapsUrl(link: string | null | undefined): string | null {
+  return externalUrl(link);
 }
 
 /** true si el link apunta a Instagram o Facebook (no es un sitio web propio). */

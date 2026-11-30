@@ -260,9 +260,9 @@ function BuscarContent() {
                               <Facebook className="h-3.5 w-3.5" />
                             </a>
                           )}
-                          {mapsUrl(p.google_maps_link, p.direccion) && (
+                          {mapsUrl(p.google_maps_link) && (
                             <a
-                              href={mapsUrl(p.google_maps_link, p.direccion)!}
+                              href={mapsUrl(p.google_maps_link)!}
                               target="_blank"
                               rel="noopener noreferrer"
                               title={p.direccion || "Ver en mapa"}
