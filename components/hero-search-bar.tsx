@@ -5,9 +5,7 @@ import { createPortal, flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   CalendarDays,
-  ChevronDown,
   FileText,
   LayoutGrid,
   MapPin,
@@ -216,43 +214,50 @@ export function HeroSearchBar() {
             submit();
           }}
           {...dragHandlers}
-          className="flex items-center gap-1 border-b border-[#4c2f92]/15 px-2 pb-2 sm:pt-2"
+          className="flex items-center gap-1 border-b border-[#4c2f92]/15 px-3 pb-3 sm:pt-3"
         >
+          {/* Campo con lupa y botón para borrar el texto */}
+          <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-[#f5f0ff] pl-4 pr-1">
+            <Search className="h-4 w-4 shrink-0 text-[#4c2f92]" aria-hidden />
+            <input
+              ref={inputRef}
+              type="search"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder="Zona, servicio, proveedor o evento"
+              className="h-full min-w-0 flex-1 bg-transparent text-base text-[#2e1b40] placeholder:text-gray-400 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
+            {value && (
+              <button
+                type="button"
+                onClick={() => {
+                  setValue("");
+                  inputRef.current?.focus();
+                }}
+                aria-label="Borrar texto"
+                className="flex h-9 w-9 shrink-0 items-center justify-center"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2e1b40]/30 text-white">
+                  <X className="h-3 w-3" strokeWidth={3} />
+                </span>
+              </button>
+            )}
+          </div>
+
+          {/* Cerrar, visible para quien no sepa que se cierra tocando afuera */}
           <button
             type="button"
             onClick={close}
-            aria-label="Cerrar búsqueda"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#2e1b40] active:bg-[#4c2f92]/10"
+            className="flex h-11 shrink-0 items-center gap-1 rounded-full px-3 text-[15px] font-semibold text-[#4c2f92] active:bg-[#4c2f92]/10 sm:hover:bg-[#4c2f92]/5"
           >
-            <ChevronDown className="h-5 w-5 sm:hidden" />
-            <ArrowLeft className="hidden h-5 w-5 sm:block" />
+            <X className="h-4 w-4" aria-hidden />
+            Cerrar
           </button>
-          <input
-            ref={inputRef}
-            type="search"
-            inputMode="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            placeholder="Zona, servicio, proveedor o evento"
-            className="h-11 min-w-0 flex-1 bg-transparent px-1 text-base text-[#2e1b40] placeholder:text-gray-400 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
-          />
-          {value && (
-            <button
-              type="button"
-              onClick={() => {
-                setValue("");
-                inputRef.current?.focus();
-              }}
-              aria-label="Borrar búsqueda"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#2e1b40]/60 active:bg-[#4c2f92]/10"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          )}
         </form>
 
         {/* Resultados */}
