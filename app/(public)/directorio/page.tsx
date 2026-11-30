@@ -43,6 +43,7 @@ import { externalUrl, facebookUrl, instagramUrl, mapsUrl } from "@/lib/links";
 import { SharedItemBanner } from "@/components/shared-item-banner";
 import { createClient } from "@/lib/supabase/client";
 import { RatingModal } from "@/components/rating-modal";
+import { RatingsVotesDialog } from "@/components/ratings-votes-dialog";
 import { LoginModal } from "@/components/login-modal";
 
 /** Botón redondo de red social o web. Sin link válido se muestra apagado y no se puede cliquear. */
@@ -97,6 +98,7 @@ function DirectorioContent() {
   const [myRatings, setMyRatings] = useState<Record<string, number>>({});
   const [ratingModalOpen, setRatingModalOpen] = useState(false);
   const [ratingTarget, setRatingTarget] = useState<{ id: string; name: string } | null>(null);
+  const [votesTarget, setVotesTarget] = useState<{ id: string; name: string; avg: number; total: number } | null>(null);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
   useEffect(() => {
@@ -400,8 +402,8 @@ function DirectorioContent() {
                             const summary = ratingsSummary[p.id];
                             const avg = summary?.avg_rating ?? 0;
                             const total = summary?.total_ratings ?? 0;
-                            return (
-                              <div className="mt-2 flex items-center gap-0.5">
+                            const starsRow = (
+                              <>
                                 {[1, 2, 3, 4, 5].map((i) => (
                                   <Star
                                     key={i}
@@ -412,10 +414,30 @@ function DirectorioContent() {
                                     }`}
                                   />
                                 ))}
-                                <span className="ml-2 text-xs font-bold text-gray-600">
+                                <span
+                                  className={`ml-2 text-xs font-bold ${
+                                    total > 0
+                                      ? "whitespace-nowrap text-[#4c2f92] underline underline-offset-2"
+                                      : "text-gray-600"
+                                  }`}
+                                >
                                   {total > 0 ? `${avg} (${total})` : "Sin calificaciones"}
                                 </span>
-                              </div>
+                              </>
+                            );
+                            // Con calificaciones, tocar las estrellas muestra quién votó
+                            return total > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => setVotesTarget({ id: p.id, name: p.nombre, avg, total })}
+                                title="Ver quién calificó"
+                                aria-label={`Ver quién calificó a ${p.nombre}`}
+                                className="-mx-1 mt-1 flex items-center gap-0.5 rounded-full px-1 py-1 transition-colors hover:bg-[#4c2f92]/5 active:bg-[#4c2f92]/10"
+                              >
+                                {starsRow}
+                              </button>
+                            ) : (
+                              <div className="mt-2 flex items-center gap-0.5">{starsRow}</div>
                             );
                           })()}
                         </div>
@@ -603,6 +625,18 @@ function DirectorioContent() {
       )}
 
       {/* Rating Modal */}
+      {votesTarget && (
+        <RatingsVotesDialog
+          open={!!votesTarget}
+          onOpenChange={(open) => !open && setVotesTarget(null)}
+          providerId={votesTarget.id}
+          providerName={votesTarget.name}
+          avg={votesTarget.avg}
+          total={votesTarget.total}
+          onLogin={() => setLoginModalOpen(true)}
+        />
+      )}
+
       {ratingTarget && (
         <RatingModal
           open={ratingModalOpen}

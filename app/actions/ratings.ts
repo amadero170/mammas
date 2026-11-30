@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Rate a provider (upsert — insert or update existing rating).
@@ -143,4 +144,67 @@ export async function getMyRatings(
     result[row.provider_id] = row.score;
   }
   return result;
+}
+
+export type ProviderVote = {
+  nombre: string;
+  score: number;
+  created_at: string;
+  /** true si es la calificación de quien está viendo. */
+  mine: boolean;
+};
+
+/**
+ * Quién calificó a un proveedor y con cuántas estrellas.
+ * Solo para personas con sesión iniciada (los nombres de las mamás no son públicos).
+ * Nunca devuelve correos: si una mamá no tiene nombre se muestra "Mamá de la comunidad".
+ */
+export async function getProviderVotes(
+  providerId: string
+): Promise<
+  | { success: true; votes: ProviderVote[] }
+  | { success: false; requiresLogin?: boolean; error: string }
+> {
+  if (!providerId) return { success: false, error: "Proveedor requerido" };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { success: false, requiresLogin: true, error: "Inicia sesión para ver quién calificó" };
+
+  // Los nombres están en profiles, que solo leen la dueña o una admin: se usa el cliente de servicio
+  const admin = createAdminClient();
+  const { data: ratings, error } = await admin
+    .from("ratings")
+    .select("user_id, score, created_at")
+    .eq("provider_id", providerId)
+    .order("created_at", { ascending: false });
+  if (error) return { success: false, error: error.message };
+  if (!ratings?.length) return { success: true, votes: [] };
+
+  const ids = Array.from(new Set(ratings.map((r) => r.user_id)));
+  const { data: profiles } = await admin.from("profiles").select("id, nombre, email").in("id", ids);
+  const emails = (profiles ?? []).map((p) => p.email?.toLowerCase()).filter(Boolean) as string[];
+  const { data: solicitudes } = emails.length
+    ? await admin.from("mammas_autorizadas").select("email, nombre").in("email", emails)
+    : { data: [] as { email: string; nombre: string | null }[] };
+
+  const nombreBySolicitud = new Map((solicitudes ?? []).map((s) => [s.email?.toLowerCase(), s.nombre?.trim()]));
+  const nombreById = new Map(
+    (profiles ?? []).map((p) => [
+      p.id,
+      p.nombre?.trim() || nombreBySolicitud.get(p.email?.toLowerCase()) || "Mamá de la comunidad",
+    ])
+  );
+
+  return {
+    success: true,
+    votes: ratings.map((r) => ({
+      nombre: nombreById.get(r.user_id) ?? "Mamá de la comunidad",
+      score: r.score,
+      created_at: r.created_at,
+      mine: r.user_id === user.id,
+    })),
+  };
 }
