@@ -75,9 +75,12 @@ function DirectorioContent() {
   const [categoria, setCategoria] = useState<string>(searchParams.get("categoria") ?? "");
   // Link compartido: /directorio?id=<uuid> muestra solo ese proveedor
   const [sharedId, setSharedId] = useState(() => sharedIdFromParam(searchParams.get("id")));
-  const [zona, setZona] = useState<string>("");
+  const [zona, setZona] = useState<string>(searchParams.get("zona") ?? "");
   const [tagSearch, setTagSearch] = useState("");
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedTags, setSelectedTags] = useState<string[]>(() => {
+    const tag = searchParams.get("tag")?.trim();
+    return tag ? [tag] : [];
+  });
   const [tagsModalOpen, setTagsModalOpen] = useState(false);
 
   const [loading, setLoading] = useState(false);
