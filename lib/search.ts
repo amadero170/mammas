@@ -170,6 +170,36 @@ const shortDate = (iso: string) => {
   return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 };
 
+/*
+ * Reglas de coincidencia compartidas por el buscador rápido, el directorio y /eventos,
+ * para que "Ver proveedores con «…»" muestre lo mismo que el buscador.
+ * No se busca en links ni teléfonos: daban falsos positivos (p. ej. "doctor" en doctoralia.com).
+ */
+
+type ProviderSearchFields = Pick<SearchIndexProvider, "nombre" | "descripcion" | "zona" | "categorias" | "tags">;
+type EventSearchFields = Pick<SearchIndexEvent, "titulo" | "descripcion" | "zona" | "ubicacion" | "tags" | "modalidad">;
+
+/** true si algún campo del proveedor contiene todas las palabras al inicio de palabra. */
+export function providerMatches(p: ProviderSearchFields, tokens: string[]): boolean {
+  if (tokens.length === 0) return true;
+  return [p.nombre, p.descripcion, p.zona, ...(p.categorias ?? []), ...(p.tags ?? [])].some(
+    (f) => matchText(f, tokens) !== null
+  );
+}
+
+/** true si algún campo del evento contiene todas las palabras al inicio de palabra. */
+export function eventMatches(e: EventSearchFields, tokens: string[]): boolean {
+  if (tokens.length === 0) return true;
+  return [
+    e.titulo,
+    e.zona,
+    e.ubicacion,
+    e.descripcion,
+    ...(e.tags ?? []),
+    e.modalidad === "en_linea" ? "En línea" : null,
+  ].some((f) => matchText(f, tokens) !== null);
+}
+
 export function searchIndex(index: SearchIndex, q: string, perGroup = 4): SearchGroup[] {
   if (fold(q.trim()).length < MIN_QUERY_LENGTH) return [];
   const tokens = queryTokens(q);
@@ -260,10 +290,8 @@ export function searchIndex(index: SearchIndex, q: string, perGroup = 4): Search
 
   // Eventos: por título, lugar, zona, tags o descripción
   for (const e of index.events) {
-    const enLinea = e.modalidad === "en_linea";
-    const lugar = enLinea ? "En línea" : e.zona || e.ubicacion;
-    const fields = [e.titulo, e.zona, e.ubicacion, e.descripcion, ...(e.tags ?? []), enLinea ? "En línea" : null];
-    if (!fields.some((f) => matchText(f, tokens))) continue;
+    if (!eventMatches(e, tokens)) continue;
+    const lugar = e.modalidad === "en_linea" ? "En línea" : e.zona || e.ubicacion;
     push({
       kind: "evento",
       key: `evt:${e.id}`,

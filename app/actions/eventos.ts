@@ -10,6 +10,7 @@ import {
 } from "@/lib/aportaciones";
 import { tagKey } from "@/lib/utils";
 import { eventPlaceFields, FILTRO_EN_LINEA, validateEvent, type Modalidad } from "@/lib/events";
+import { eventMatches, queryTokens } from "@/lib/search";
 
 export type EventUpsertInput = {
   id?: string;
@@ -275,25 +276,9 @@ export async function listEventsPublic(
     return evt.fecha_inicio >= today;
   }) as Evento[];
 
-  // Búsqueda de texto sin importar mayúsculas ni acentos, en campos de texto y tags.
-  // Se filtra aquí (no en la consulta) para que comas o paréntesis en el texto no rompan el filtro.
-  const q = filters.q?.trim();
-  if (q) {
-    const qKey = tagKey(q);
-    filtered = filtered.filter((e) =>
-      [
-        e.titulo,
-        e.descripcion,
-        e.ubicacion,
-        e.direccion,
-        e.zona,
-        e.telefono,
-        e.precios,
-        e.link_externo,
-        ...(e.tags ?? []),
-      ].some((field) => field && tagKey(field).includes(qKey))
-    );
-  }
+  // Búsqueda de texto: mismas reglas que el buscador del home (ver lib/search.ts)
+  const tokens = queryTokens(filters.q ?? "");
+  if (tokens.length) filtered = filtered.filter((e) => eventMatches(e, tokens));
 
   return { success: true, events: filtered };
 }

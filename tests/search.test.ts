@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { fold, makeSnippet, matchText, queryTokens, searchIndex, type SearchIndex } from "@/lib/search";
+import {
+  eventMatches,
+  fold,
+  makeSnippet,
+  matchText,
+  providerMatches,
+  queryTokens,
+  searchIndex,
+  type SearchIndex,
+} from "@/lib/search";
 
 const index: SearchIndex = {
   zonas: ["Bucerías", "Puerto Vallarta", "Amapas"],
@@ -153,5 +162,52 @@ describe("searchIndex", () => {
   it("no busca con menos de 2 letras", () => {
     expect(searchIndex(index, "b")).toEqual([]);
     expect(searchIndex(index, "  ")).toEqual([]);
+  });
+});
+
+describe("providerMatches (directorio)", () => {
+  const paula = {
+    nombre: "Dr. Paula Gutiérrez",
+    descripcion: "Rejuvenecimiento Facial, Medicina estética",
+    zona: "Bahía de Banderas",
+    categorias: ["Belleza"],
+    tags: ["Estética y belleza"],
+  };
+  it("no coincide por texto que solo está en links (doctoralia.com)", () => {
+    expect(providerMatches(paula, queryTokens("doctor"))).toBe(false);
+  });
+  it("coincide por nombre, descripción, zona, categoría o tag", () => {
+    expect(providerMatches(paula, queryTokens("paula"))).toBe(true);
+    expect(providerMatches(paula, queryTokens("medicina"))).toBe(true);
+    expect(providerMatches(paula, queryTokens("bahia"))).toBe(true);
+    expect(providerMatches(paula, queryTokens("belleza"))).toBe(true);
+    expect(providerMatches(paula, queryTokens("estetica"))).toBe(true);
+  });
+  it("coincide igual que el buscador rápido", () => {
+    for (const q of ["buce", "clases buceo", "pesca", "embucetado", "tours"]) {
+      const tokens = queryTokens(q);
+      const enBuscador = new Set(
+        searchIndex(index, q, 99)
+          .filter((g) => g.kind === "proveedor" || g.kind === "descripcion")
+          .flatMap((g) => g.hits.map((h) => h.href))
+      );
+      for (const p of index.providers) {
+        if (enBuscador.has(`/directorio?id=${p.id}`)) expect(providerMatches(p, tokens)).toBe(true);
+      }
+    }
+  });
+  it("sin búsqueda, todo coincide", () => {
+    expect(providerMatches(paula, [])).toBe(true);
+  });
+});
+
+describe("eventMatches (/eventos)", () => {
+  it("encuentra por título, zona y modalidad en línea", () => {
+    expect(eventMatches(index.events[0], queryTokens("lactancia"))).toBe(true);
+    expect(eventMatches(index.events[0], queryTokens("bucerias"))).toBe(true);
+    expect(eventMatches(index.events[1], queryTokens("en linea"))).toBe(true);
+  });
+  it("no coincide a la mitad de una palabra", () => {
+    expect(eventMatches(index.events[0], queryTokens("actancia"))).toBe(false);
   });
 });
