@@ -81,15 +81,11 @@ describe("facebookUrl", () => {
 
 describe("mapsUrl", () => {
   it("usa el link de Maps si existe", () => {
-    expect(mapsUrl("https://maps.app.goo.gl/abc", "Calle 1")).toBe("https://maps.app.goo.gl/abc");
+    expect(mapsUrl("https://maps.app.goo.gl/abc")).toBe("https://maps.app.goo.gl/abc");
   });
-  it("arma una búsqueda con la dirección si no hay link", () => {
-    expect(mapsUrl(null, "Av. México 1234, Bucerías")).toBe(
-      "https://www.google.com/maps/search/?api=1&query=Av.%20M%C3%A9xico%201234%2C%20Bucer%C3%ADas"
-    );
-  });
-  it("devuelve null si no hay link ni dirección", () => {
-    expect(mapsUrl("", "  ")).toBeNull();
+  it("sin link de Maps no arma una búsqueda con la dirección", () => {
+    expect(mapsUrl(null)).toBeNull();
+    expect(mapsUrl("  ")).toBeNull();
   });
 });
 

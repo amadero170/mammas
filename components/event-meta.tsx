@@ -42,9 +42,6 @@ export function EventMetaRows({ evt }: { evt: EventMetaFields }) {
       : evt.horario_inicio
     : null;
   const enLinea = isEnLinea(evt);
-  const mapQuery = [evt.ubicacion, evt.zona && !evt.ubicacion?.includes(evt.zona) ? evt.zona : null]
-    .filter(Boolean)
-    .join(", ");
 
   return (
     <div className="mt-3 space-y-1.5">
@@ -65,7 +62,7 @@ export function EventMetaRows({ evt }: { evt: EventMetaFields }) {
           <MetaRow
             icon="/iconos/Directorio_evetos_location.png"
             text={evt.ubicacion}
-            href={mapsUrl(evt.google_maps_link, mapQuery)}
+            href={mapsUrl(evt.google_maps_link)}
           />
         )
       )}

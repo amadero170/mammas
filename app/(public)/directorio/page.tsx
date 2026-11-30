@@ -509,9 +509,9 @@ function DirectorioContent() {
                           <span className="font-semibold text-[#2e1b40]">
                             Dirección:
                           </span>{" "}
-                          {mapsUrl(p.google_maps_link, p.direccion) ? (
+                          {mapsUrl(p.google_maps_link) ? (
                             <a
-                              href={mapsUrl(p.google_maps_link, p.direccion)!}
+                              href={mapsUrl(p.google_maps_link)!}
                               target="_blank"
                               rel="noopener noreferrer"
                               title={p.direccion || "Ver en mapa"}
@@ -520,7 +520,10 @@ function DirectorioContent() {
                               {p.direccion || "Ver en mapa"}
                             </a>
                           ) : (
-                            <span className="text-[#2e1b40]/80">—</span>
+                            // Sin link de Maps la dirección se muestra como texto (no se adivina el punto)
+                            <span className="text-[#2e1b40]/80 line-clamp-3 break-words [overflow-wrap:anywhere]">
+                              {p.direccion || "—"}
+                            </span>
                           )}
                         </div>
                     
