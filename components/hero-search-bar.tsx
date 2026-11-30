@@ -129,10 +129,17 @@ export function HeroSearchBar() {
   const suggestions = useMemo(() => (index ? topCategories(index) : []), [index]);
   const hasQuery = q.length >= MIN_QUERY_LENGTH;
 
+  // Links directos a la página real con la búsqueda aplicada (sin pasar por /buscar)
+  const hasEvents = groups.some((g) => g.kind === "evento");
+  const hasProviders = groups.some((g) => g.kind !== "evento");
+  const providersHref = `/directorio?q=${encodeURIComponent(q)}`;
+  const eventsHref = `/eventos?q=${encodeURIComponent(q)}`;
+
   const submit = () => {
     if (!q) return;
     close();
-    router.push(`/buscar?q=${encodeURIComponent(q)}`);
+    // Enter: al directorio, salvo que solo haya eventos
+    router.push(hasEvents && !hasProviders ? eventsHref : providersHref);
   };
 
   const suggestionChips = suggestions.length > 0 && (
@@ -238,14 +245,32 @@ export function HeroSearchBar() {
                   </ul>
                 </section>
               ))}
-              <Link
-                href={`/buscar?q=${encodeURIComponent(q)}`}
-                onClick={close}
-                className="mx-3 mt-3 mb-2 flex items-center justify-center gap-2 rounded-full bg-[#4c2f92] px-4 py-3 text-sm font-bold text-white active:bg-[#3d2575]"
-              >
-                <Search className="h-4 w-4" />
-                Ver todos los resultados de «{q}»
-              </Link>
+              <div className="mx-3 mt-3 mb-2 grid gap-2">
+                {hasProviders && (
+                  <Link
+                    href={providersHref}
+                    onClick={close}
+                    className="flex items-center justify-center gap-2 rounded-full bg-[#4c2f92] px-4 py-3 text-sm font-bold text-white active:bg-[#3d2575]"
+                  >
+                    <Store className="h-4 w-4" />
+                    Ver proveedores con «{q}»
+                  </Link>
+                )}
+                {hasEvents && (
+                  <Link
+                    href={eventsHref}
+                    onClick={close}
+                    className={`flex items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold ${
+                      hasProviders
+                        ? "border border-[#4c2f92] text-[#4c2f92] active:bg-[#4c2f92]/10"
+                        : "bg-[#4c2f92] text-white active:bg-[#3d2575]"
+                    }`}
+                  >
+                    <CalendarDays className="h-4 w-4" />
+                    Ver eventos con «{q}»
+                  </Link>
+                )}
+              </div>
             </>
           )}
         </div>

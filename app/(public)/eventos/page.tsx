@@ -93,8 +93,12 @@ export default function EventosPage() {
 
   // Link compartido: /eventos?id=<uuid> muestra solo ese evento
   const [sharedId, setSharedId] = useState<string | null>(null);
+  // Links compartidos (?id=) y búsquedas que llegan desde el buscador del home (?q=)
   useEffect(() => {
-    setSharedId(sharedIdFromParam(new URLSearchParams(window.location.search).get("id")));
+    const params = new URLSearchParams(window.location.search);
+    setSharedId(sharedIdFromParam(params.get("id")));
+    const initialQ = params.get("q")?.trim();
+    if (initialQ) setQ(initialQ);
   }, []);
   const [zona, setZona] = useState("");
   const [tagSearch, setTagSearch] = useState("");
