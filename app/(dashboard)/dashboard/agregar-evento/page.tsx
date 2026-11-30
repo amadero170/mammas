@@ -17,6 +17,7 @@ export default function AgregarEventoPage() {
       horario_inicio: values.horario_inicio || null,
       horario_fin: values.horario_fin || null,
       zona: values.zona || null,
+      modalidad: values.modalidad,
       ubicacion: values.ubicacion,
       google_maps_link: values.google_maps_link || null,
       telefono: values.telefono || null,

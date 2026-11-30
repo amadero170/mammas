@@ -1,3 +1,4 @@
+import type { Modalidad } from "@/lib/events";
 // Tipos TypeScript para el proyecto Mammas Bahía
 
 export interface User {
@@ -89,6 +90,8 @@ export interface Evento {
   descripcion: string;
   fecha_inicio: string;
   fecha_fin: string | null;
+  /** 'presencial' o 'en_linea'. Los eventos en línea guardan "En línea" en ubicacion. */
+  modalidad: Modalidad;
   ubicacion: string;
   direccion: string | null;
   google_maps_link: string | null;

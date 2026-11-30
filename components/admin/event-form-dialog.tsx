@@ -30,6 +30,7 @@ export function EventFormDialog({ open, onOpenChange, event }: Props) {
       descripcion: values.descripcion,
       fecha_inicio: values.fecha_inicio,
       fecha_fin: values.fecha_fin || null,
+      modalidad: values.modalidad,
       ubicacion: values.ubicacion,
       direccion: null,
       google_maps_link: values.google_maps_link || null,

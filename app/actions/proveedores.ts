@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { externalUrl, facebookUrl, instagramUrl } from "@/lib/links";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Proveedor } from "@/lib/types";
 import { normalizeTagsWithCatalog, syncTagsToCatalog } from "@/app/actions/configuracion";
@@ -62,9 +63,10 @@ async function buildPayload(input: ProviderUpsertInput) {
     telefono: input.telefono ?? null,
     tags: await normalizeTagsWithCatalog(input.tags, "provider"),
     mama_owned: input.mama_owned ?? false,
-    sitio_web: input.sitio_web ?? null,
-    facebook: input.facebook ?? null,
-    instagram: input.instagram ?? null,
+    // Links normalizados: "@usuario" -> URL de Instagram, vacío -> null, con https://
+    sitio_web: externalUrl(input.sitio_web) ?? (input.sitio_web?.trim() || null),
+    facebook: facebookUrl(input.facebook) ?? (input.facebook?.trim() || null),
+    instagram: instagramUrl(input.instagram) ?? (input.instagram?.trim() || null),
     direccion: input.direccion?.trim() || null,
     google_maps_link: input.google_maps_link?.trim() || null,
     logo_url: input.logo_url ?? null,
@@ -117,6 +119,7 @@ export async function upsertProvider(
       creado_por: user!.id,
       aprobacion: "aprobado",
       is_active: true,
+      estado: "active",
       revisado_por: user!.id,
       revisado_at: new Date().toISOString(),
     });
@@ -254,6 +257,7 @@ export async function createProviderAsMamma(
     creado_por: user.id,
     aprobacion: isAdmin ? "aprobado" : "pendiente",
     is_active: isAdmin,
+    estado: isAdmin ? "active" : "inactive",
     ...(isAdmin ? { revisado_por: user.id, revisado_at: new Date().toISOString() } : {}),
   });
   if (error) return { success: false, error: error.message };

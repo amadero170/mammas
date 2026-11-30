@@ -3,6 +3,8 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Image from "next/image";
+import { EventMetaRows } from "@/components/event-meta";
+import { externalUrl, facebookUrl, instagramUrl, mapsUrl } from "@/lib/links";
 import Link from "next/link";
 import { Search, ArrowLeft, Globe, Facebook, Instagram, MapPin } from "lucide-react";
 import { toast } from "sonner";
@@ -25,11 +27,6 @@ function formatDateBadge(iso: string): string {
   return `${day} ${dd}/${mm}/${yy}`;
 }
 
-/** Ensure URL has https:// */
-function ensureProtocol(url: string): string {
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  return `https://${url}`;
-}
 
 function BuscarContent() {
   const searchParams = useSearchParams();
@@ -233,9 +230,9 @@ function BuscarContent() {
                       <div className="my-4 h-px bg-[#4c2f92]/20" />
                       <div className="flex items-center justify-between">
                         <div className="flex gap-2">
-                          {p.sitio_web && (
+                          {externalUrl(p.sitio_web) && (
                             <a
-                              href={ensureProtocol(p.sitio_web)}
+                              href={externalUrl(p.sitio_web)!}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="flex h-8 w-8 items-center justify-center rounded-full border border-[#4c2f92] text-[#4c2f92] transition-colors hover:bg-[#4c2f92]/10"
@@ -243,9 +240,9 @@ function BuscarContent() {
                               <Globe className="h-3.5 w-3.5" />
                             </a>
                           )}
-                          {p.instagram && (
+                          {instagramUrl(p.instagram) && (
                             <a
-                              href={ensureProtocol(p.instagram)}
+                              href={instagramUrl(p.instagram)!}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="flex h-8 w-8 items-center justify-center rounded-full border border-[#4c2f92] text-[#4c2f92] transition-colors hover:bg-[#4c2f92]/10"
@@ -253,9 +250,9 @@ function BuscarContent() {
                               <Instagram className="h-3.5 w-3.5" />
                             </a>
                           )}
-                          {p.facebook && (
+                          {facebookUrl(p.facebook) && (
                             <a
-                              href={ensureProtocol(p.facebook)}
+                              href={facebookUrl(p.facebook)!}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="flex h-8 w-8 items-center justify-center rounded-full border border-[#4c2f92] text-[#4c2f92] transition-colors hover:bg-[#4c2f92]/10"
@@ -263,9 +260,9 @@ function BuscarContent() {
                               <Facebook className="h-3.5 w-3.5" />
                             </a>
                           )}
-                          {p.google_maps_link && (
+                          {mapsUrl(p.google_maps_link, p.direccion) && (
                             <a
-                              href={ensureProtocol(p.google_maps_link)}
+                              href={mapsUrl(p.google_maps_link, p.direccion)!}
                               target="_blank"
                               rel="noopener noreferrer"
                               title={p.direccion || "Ver en mapa"}
@@ -319,19 +316,6 @@ function BuscarContent() {
                 <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
                   {events.slice(0, 6).map((evt) => {
                     const dateBadge = formatDateBadge(evt.fecha_inicio);
-                    const horarioDisplay = evt.horario_inicio
-                      ? evt.horario_fin
-                        ? `${evt.horario_inicio} - ${evt.horario_fin}`
-                        : evt.horario_inicio
-                      : null;
-
-                    let websiteDisplay: string | null = null;
-                    try {
-                      if (evt.link_externo)
-                        websiteDisplay = new URL(evt.link_externo).hostname.replace("www.", "");
-                    } catch {
-                      websiteDisplay = evt.link_externo;
-                    }
 
                     return (
                       <div key={evt.id} className="flex flex-col">
@@ -370,38 +354,7 @@ function BuscarContent() {
                         </p>
 
                         {/* Metadata rows */}
-                        <div className="mt-3 space-y-1.5">
-                          {websiteDisplay && (
-                            <MetaRow
-                              icon="/iconos/Directorio_eventos_website.png"
-                              text={websiteDisplay}
-                            />
-                          )}
-                          {horarioDisplay && (
-                            <MetaRow
-                              icon="/iconos/Eventos_horario.png"
-                              text={horarioDisplay}
-                            />
-                          )}
-                          {evt.telefono && (
-                            <MetaRow
-                              icon="/iconos/Directorio_Eventos_telefono.png"
-                              text={evt.telefono}
-                            />
-                          )}
-                          {evt.precios && (
-                            <MetaRow
-                              icon="/iconos/Directorio_Eventos_tag.png"
-                              text={evt.precios}
-                            />
-                          )}
-                          {evt.ubicacion && (
-                            <MetaRow
-                              icon="/iconos/Directorio_evetos_location.png"
-                              text={evt.ubicacion}
-                            />
-                          )}
-                        </div>
+                        <EventMetaRows evt={evt} />
                       </div>
                     );
                   })}
@@ -422,24 +375,6 @@ function BuscarContent() {
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-/* ── Small helper for event metadata rows ── */
-function MetaRow({ icon, text }: { icon: string; text: string }) {
-  return (
-    <div className="flex items-start gap-2.5 min-w-0">
-      <Image
-        src={icon}
-        alt=""
-        width={16}
-        height={16}
-        className="shrink-0 object-contain mt-0.5"
-      />
-      <span className="text-sm text-foreground line-clamp-3 break-words [overflow-wrap:anywhere]" title={text}>
-        {text}
-      </span>
     </div>
   );
 }

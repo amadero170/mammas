@@ -15,6 +15,7 @@ import { getZones } from "@/app/actions/configuracion";
 import { MapsLinkField } from "@/components/forms/maps-link-field";
 import { sortEs } from "@/lib/utils";
 import type { Evento } from "@/lib/types";
+import { validateEvent, type Modalidad } from "@/lib/events";
 
 export type EventFormValues = {
   titulo: string;
@@ -23,6 +24,7 @@ export type EventFormValues = {
   fecha_fin: string;
   horario_inicio: string;
   horario_fin: string;
+  modalidad: Modalidad;
   zona: string;
   ubicacion: string;
   google_maps_link: string;
@@ -41,6 +43,7 @@ function emptyForm(): EventFormValues {
     fecha_fin: "",
     horario_inicio: "",
     horario_fin: "",
+    modalidad: "presencial",
     zona: "",
     ubicacion: "",
     google_maps_link: "",
@@ -60,8 +63,9 @@ function fromEvento(event: Evento): EventFormValues {
     fecha_fin: event.fecha_fin?.split("T")[0] ?? "",
     horario_inicio: event.horario_inicio ?? "",
     horario_fin: event.horario_fin ?? "",
+    modalidad: event.modalidad === "en_linea" ? "en_linea" : "presencial",
     zona: event.zona ?? "",
-    ubicacion: event.ubicacion ?? "",
+    ubicacion: event.modalidad === "en_linea" ? "" : event.ubicacion ?? "",
     google_maps_link: event.google_maps_link ?? "",
     telefono: event.telefono ?? "",
     precios: event.precios ?? "",
@@ -123,20 +127,9 @@ export function EventForm({
   }, [initial]);
 
   const handleSubmit = async () => {
-    if (!form.titulo.trim()) {
-      toast.error("Falta el título");
-      return;
-    }
-    if (!form.descripcion.trim()) {
-      toast.error("Falta la descripción");
-      return;
-    }
-    if (!form.fecha_inicio) {
-      toast.error("Falta la fecha de inicio");
-      return;
-    }
-    if (!form.ubicacion.trim()) {
-      toast.error("Falta la ubicación");
+    const invalid = validateEvent(form);
+    if (invalid) {
+      toast.error(invalid);
       return;
     }
 
@@ -164,6 +157,8 @@ export function EventForm({
 
   const set = (key: keyof EventFormValues, value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
+
+  const enLinea = form.modalidad === "en_linea";
 
   return (
     <div className="grid gap-6">
@@ -252,38 +247,68 @@ export function EventForm({
         </div>
       </div>
 
-      {/* Zona */}
+      {/* Modalidad */}
       <div className="grid gap-2">
-        <Label>Zona</Label>
-        <select
-          className="h-10 w-full rounded-md border bg-background px-3 text-sm"
-          value={form.zona}
-          onChange={(e) => set("zona", e.target.value)}
-        >
-          <option value="">Seleccionar zona</option>
-          {zonesList.map((z) => (
-            <option key={z} value={z}>
-              {z}
-            </option>
+        <Label>¿Dónde es el evento? *</Label>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup">
+          {([
+            ["presencial", "Presencial"],
+            ["en_linea", "En línea"],
+          ] as const).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={form.modalidad === value}
+              onClick={() => set("modalidad", value)}
+              className={`h-10 rounded-md border text-sm font-medium transition-colors ${
+                form.modalidad === value
+                  ? "border-[#4c2f92] bg-[#4c2f92] text-white"
+                  : "bg-background hover:bg-muted"
+              }`}
+            >
+              {label}
+            </button>
           ))}
-        </select>
+        </div>
       </div>
 
-      {/* Ubicación */}
-      <div className="grid gap-2">
-        <Label>Ubicación *</Label>
-        <Input
-          value={form.ubicacion}
-          onChange={(e) => set("ubicacion", e.target.value)}
-          placeholder="Ej: Plaza principal de Bucerías"
-        />
-      </div>
+      {!enLinea && (
+        <>
+          {/* Zona */}
+          <div className="grid gap-2">
+            <Label>Zona *</Label>
+            <select
+              className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+              value={form.zona}
+              onChange={(e) => set("zona", e.target.value)}
+            >
+              <option value="">Seleccionar zona</option>
+              {zonesList.map((z) => (
+                <option key={z} value={z}>
+                  {z}
+                </option>
+              ))}
+            </select>
+          </div>
 
-      {/* Google Maps */}
-      <MapsLinkField
-        value={form.google_maps_link}
-        onChange={(v) => set("google_maps_link", v)}
-      />
+          {/* Ubicación */}
+          <div className="grid gap-2">
+            <Label>Ubicación *</Label>
+            <Input
+              value={form.ubicacion}
+              onChange={(e) => set("ubicacion", e.target.value)}
+              placeholder="Ej: Plaza principal de Bucerías"
+            />
+          </div>
+
+          {/* Google Maps */}
+          <MapsLinkField
+            value={form.google_maps_link}
+            onChange={(v) => set("google_maps_link", v)}
+          />
+        </>
+      )}
 
       {/* Teléfono */}
       <div className="grid gap-2">
@@ -306,11 +331,11 @@ export function EventForm({
           />
         </div>
         <div className="grid gap-2">
-          <Label>Link externo</Label>
+          <Label>{enLinea ? "Link para conectarse o registrarse *" : "Link externo"}</Label>
           <Input
             value={form.link_externo}
             onChange={(e) => set("link_externo", e.target.value)}
-            placeholder="https://..."
+            placeholder={enLinea ? "Ej: https://zoom.us/j/..." : "https://..."}
           />
         </div>
       </div>

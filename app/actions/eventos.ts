@@ -9,6 +9,7 @@ import {
   notifyAportacionRevisada,
 } from "@/lib/aportaciones";
 import { tagKey } from "@/lib/utils";
+import { eventPlaceFields, FILTRO_EN_LINEA, validateEvent, type Modalidad } from "@/lib/events";
 
 export type EventUpsertInput = {
   id?: string;
@@ -16,6 +17,7 @@ export type EventUpsertInput = {
   descripcion: string;
   fecha_inicio: string;
   fecha_fin?: string | null;
+  modalidad?: Modalidad | null;
   ubicacion: string;
   direccion?: string | null;
   google_maps_link?: string | null;
@@ -98,19 +100,8 @@ export async function upsertEvent(
   const { ok, adminSupabase, user } = await assertAdmin();
   if (!ok) return { success: false, error: "No autorizado" };
 
-  if (!input.titulo?.trim()) {
-    return { success: false, error: "El título es requerido" };
-  }
-  if (!input.descripcion?.trim()) {
-    return { success: false, error: "La descripción es requerida" };
-  }
-  if (!input.fecha_inicio) {
-    return { success: false, error: "La fecha de inicio es requerida" };
-  }
-  if (!input.ubicacion?.trim()) {
-    return { success: false, error: "La ubicación es requerida" };
-  }
-
+  const invalid = validateEvent(input);
+  if (invalid) return { success: false, error: invalid };
 
   const isCreate = !input.id;
 
@@ -120,18 +111,14 @@ export async function upsertEvent(
       descripcion: input.descripcion.trim(),
       fecha_inicio: input.fecha_inicio,
       fecha_fin: input.fecha_fin || null,
-      ubicacion: input.ubicacion.trim(),
-      direccion: input.direccion || null,
-      google_maps_link: input.google_maps_link || null,
+      ...eventPlaceFields(input),
       categoria: input.categoria?.trim() || null,
       imagen_url: input.imagen_url || null,
       imagen_public_id: input.imagen_public_id || null,
-      link_externo: input.link_externo || null,
       horario_inicio: input.horario_inicio || null,
       horario_fin: input.horario_fin || null,
       telefono: input.telefono || null,
       precios: input.precios || null,
-      zona: input.zona || null,
       tags: await normalizeTagsWithCatalog(input.tags, "event"),
       // Lo que carga una admin queda aprobado y publicado directamente
       estado: "publicado" as const,
@@ -153,18 +140,14 @@ export async function upsertEvent(
     descripcion: input.descripcion.trim(),
     fecha_inicio: input.fecha_inicio,
     fecha_fin: input.fecha_fin || null,
-    ubicacion: input.ubicacion.trim(),
-    direccion: input.direccion || null,
-    google_maps_link: input.google_maps_link || null,
+    ...eventPlaceFields(input),
     categoria: input.categoria?.trim() || null,
     imagen_url: input.imagen_url || null,
     imagen_public_id: input.imagen_public_id || null,
-    link_externo: input.link_externo || null,
     horario_inicio: input.horario_inicio || null,
     horario_fin: input.horario_fin || null,
     telefono: input.telefono || null,
     precios: input.precios || null,
-    zona: input.zona || null,
     tags: await normalizeTagsWithCatalog(input.tags, "event"),
   };
 
@@ -278,7 +261,8 @@ export async function listEventsPublic(
     .eq("aprobacion", "aprobado");
 
   if (filters.categoria) query = query.eq("categoria", filters.categoria);
-  if (filters.zona) query = query.eq("zona", filters.zona);
+  if (filters.zona === FILTRO_EN_LINEA) query = query.eq("modalidad", "en_linea");
+  else if (filters.zona) query = query.eq("zona", filters.zona);
 
   const { data, error } = await query.order("fecha_inicio", { ascending: true });
   if (error) return { success: false, error: error.message };
@@ -331,36 +315,21 @@ export async function createEventAsMamma(
     .single();
   const isAdmin = profile?.role === "admin";
 
-  if (!input.titulo?.trim()) {
-    return { success: false, error: "El título es requerido" };
-  }
-  if (!input.descripcion?.trim()) {
-    return { success: false, error: "La descripción es requerida" };
-  }
-  if (!input.fecha_inicio) {
-    return { success: false, error: "La fecha de inicio es requerida" };
-  }
-  if (!input.ubicacion?.trim()) {
-    return { success: false, error: "La ubicación es requerida" };
-  }
-
+  const invalid = validateEvent(input);
+  if (invalid) return { success: false, error: invalid };
 
   const payload = {
     titulo: input.titulo.trim(),
     descripcion: input.descripcion.trim(),
     fecha_inicio: input.fecha_inicio,
     fecha_fin: input.fecha_fin || null,
-    ubicacion: input.ubicacion.trim(),
-    direccion: input.direccion || null,
-    google_maps_link: input.google_maps_link || null,
+    ...eventPlaceFields(input),
     imagen_url: input.imagen_url || null,
     imagen_public_id: input.imagen_public_id || null,
-    link_externo: input.link_externo || null,
     horario_inicio: input.horario_inicio || null,
     horario_fin: input.horario_fin || null,
     telefono: input.telefono || null,
     precios: input.precios || null,
-    zona: input.zona || null,
     tags: await normalizeTagsWithCatalog(input.tags, "event"),
     // Lo de una mamá queda pendiente de revisión; lo de una admin, aprobado y publicado
     estado: isAdmin ? ("publicado" as const) : ("draft" as const),
@@ -393,35 +362,20 @@ export async function updateMyEvent(
   if (existing.creado_por !== user.id) return { success: false, error: "No autorizado" };
   if (existing.aprobacion === "aprobado") return { success: false, error: "Solo puedes editar eventos pendientes o rechazados" };
 
-  if (!input.titulo?.trim()) {
-    return { success: false, error: "El título es requerido" };
-  }
-  if (!input.descripcion?.trim()) {
-    return { success: false, error: "La descripción es requerida" };
-  }
-  if (!input.fecha_inicio) {
-    return { success: false, error: "La fecha de inicio es requerida" };
-  }
-  if (!input.ubicacion?.trim()) {
-    return { success: false, error: "La ubicación es requerida" };
-  }
-
+  const invalid = validateEvent(input);
+  if (invalid) return { success: false, error: invalid };
   const payload = {
     titulo: input.titulo.trim(),
     descripcion: input.descripcion.trim(),
     fecha_inicio: input.fecha_inicio,
     fecha_fin: input.fecha_fin || null,
-    ubicacion: input.ubicacion.trim(),
-    direccion: input.direccion || null,
-    google_maps_link: input.google_maps_link || null,
+    ...eventPlaceFields(input),
     imagen_url: input.imagen_url || null,
     imagen_public_id: input.imagen_public_id || null,
-    link_externo: input.link_externo || null,
     horario_inicio: input.horario_inicio || null,
     horario_fin: input.horario_fin || null,
     telefono: input.telefono || null,
     precios: input.precios || null,
-    zona: input.zona || null,
     tags: await normalizeTagsWithCatalog(input.tags, "event"),
     // Si estaba rechazado, al corregirlo vuelve a la fila de revisión
     aprobacion: "pendiente" as const,

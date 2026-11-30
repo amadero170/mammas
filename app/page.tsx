@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { EventMetaRows } from "@/components/event-meta";
 import Link from "next/link";
 import { HeroSearchBar } from "@/components/hero-search-bar";
 import { createClient } from "@/lib/supabase/server";
@@ -52,7 +53,6 @@ export default async function Home() {
           className="object-cover"
           sizes="(max-width: 1400px) 100vw, 1400px"
         />
-
 
         {/* Content */}
         <div className="relative z-10 flex flex-col items-center px-4 text-center">
@@ -178,15 +178,6 @@ export default async function Home() {
                 const d = new Date(evt.fecha_inicio);
                 const dayNames = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
                 const dateBadge = `${dayNames[d.getUTCDay()]} ${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${String(d.getUTCFullYear()).slice(-2)}`;
-                const horarioDisplay = evt.horario_inicio
-                  ? evt.horario_fin ? `${evt.horario_inicio} - ${evt.horario_fin}` : evt.horario_inicio
-                  : null;
-
-                /* Extract domain from link_externo for display */
-                let websiteDisplay: string | null = null;
-                try {
-                  if (evt.link_externo) websiteDisplay = new URL(evt.link_externo).hostname.replace("www.", "");
-                } catch { websiteDisplay = evt.link_externo; }
 
                 return (
                   <div key={evt.id} className="flex flex-col">
@@ -225,38 +216,7 @@ export default async function Home() {
                     </p>
 
                     {/* Metadata rows */}
-                    <div className="mt-3 space-y-1.5">
-                      {websiteDisplay && (
-                        <MetaRow
-                          icon="/iconos/Directorio_eventos_website.png"
-                          text={websiteDisplay}
-                        />
-                      )}
-                      {horarioDisplay && (
-                        <MetaRow
-                          icon="/iconos/Eventos_horario.png"
-                          text={horarioDisplay}
-                        />
-                      )}
-                      {evt.telefono && (
-                        <MetaRow
-                          icon="/iconos/Directorio_Eventos_telefono.png"
-                          text={evt.telefono}
-                        />
-                      )}
-                      {evt.precios && (
-                        <MetaRow
-                          icon="/iconos/Directorio_Eventos_tag.png"
-                          text={evt.precios}
-                        />
-                      )}
-                      {evt.ubicacion && (
-                        <MetaRow
-                          icon="/iconos/Directorio_evetos_location.png"
-                          text={evt.ubicacion}
-                        />
-                      )}
-                    </div>
+                    <EventMetaRows evt={evt} />
                   </div>
                 );
               })
@@ -275,23 +235,5 @@ export default async function Home() {
       </section>
       <Footer />
     </main>
-  );
-}
-
-/* ── Small helper for event metadata rows ── */
-function MetaRow({ icon, text }: { icon: string; text: string }) {
-  return (
-    <div className="flex items-start gap-2.5 min-w-0">
-      <Image
-        src={icon}
-        alt=""
-        width={16}
-        height={16}
-        className="shrink-0 object-contain mt-0.5"
-      />
-      <span className="text-sm text-foreground line-clamp-3 break-words [overflow-wrap:anywhere]" title={text}>
-        {text}
-      </span>
-    </div>
   );
 }

@@ -39,17 +39,34 @@ import { PROVIDER_CATEGORIAS, PROVIDER_ZONAS } from "@/lib/constants/providers";
 import { PROVIDER_TAGS } from "@/lib/constants/provider-tags";
 import { getCategories, getZones, getTags } from "@/app/actions/configuracion";
 import { sharedIdFromParam, sortEs, tagKey, uniqueTags } from "@/lib/utils";
+import { externalUrl, facebookUrl, instagramUrl, mapsUrl } from "@/lib/links";
 import { SharedItemBanner } from "@/components/shared-item-banner";
 import { createClient } from "@/lib/supabase/client";
 import { RatingModal } from "@/components/rating-modal";
 import { LoginModal } from "@/components/login-modal";
 
-/** Asegura que la URL tenga protocolo https:// */
-function ensureProtocol(url: string): string {
-  if (url.startsWith("http://") || url.startsWith("https://")) {
-    return url;
+/** Botón redondo de red social o web. Sin link válido se muestra apagado y no se puede cliquear. */
+function IconLink({ href, label, children }: { href: string | null; label: string; children: React.ReactNode }) {
+  const base = "flex items-center justify-center h-9 w-9 rounded-full border border-[#4c2f92] text-[#4c2f92]";
+  if (!href) {
+    return (
+      <span aria-hidden className={`${base} cursor-not-allowed opacity-30`}>
+        {children}
+      </span>
+    );
   }
-  return `https://${url}`;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className={`${base} transition-colors hover:bg-[#4c2f92]/10`}
+    >
+      {children}
+    </a>
+  );
 }
 
 function DirectorioContent() {
@@ -467,9 +484,9 @@ function DirectorioContent() {
                           <span className="font-semibold text-[#2e1b40]">
                             Dirección:
                           </span>{" "}
-                          {p.google_maps_link ? (
+                          {mapsUrl(p.google_maps_link, p.direccion) ? (
                             <a
-                              href={ensureProtocol(p.google_maps_link)}
+                              href={mapsUrl(p.google_maps_link, p.direccion)!}
                               target="_blank"
                               rel="noopener noreferrer"
                               title={p.direccion || "Ver en mapa"}
@@ -477,10 +494,6 @@ function DirectorioContent() {
                             >
                               {p.direccion || "Ver en mapa"}
                             </a>
-                          ) : p.direccion ? (
-                            <span className="text-[#2e1b40]/80 line-clamp-3 break-words [overflow-wrap:anywhere]">
-                              {p.direccion}
-                            </span>
                           ) : (
                             <span className="text-[#2e1b40]/80">—</span>
                           )}
@@ -521,36 +534,15 @@ function DirectorioContent() {
                     {/* Footer Icons & CTA */}
                     <div className="flex items-center justify-between">
                       <div className="flex gap-3">
-                        <a
-                          href={ensureProtocol(p.sitio_web || "")}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`flex items-center justify-center h-9 w-9 rounded-full border border-[#4c2f92] text-[#4c2f92] transition-colors hover:bg-[#4c2f92]/10 ${
-                            !p.sitio_web && "cursor-not-allowed opacity-30"
-                          }`}
-                        >
+                        <IconLink href={externalUrl(p.sitio_web)} label="Sitio web">
                           <Globe className="h-4 w-4" />
-                        </a>
-                        <a
-                          href={ensureProtocol(p.facebook || "")}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`flex items-center justify-center h-9 w-9 rounded-full border border-[#4c2f92] text-[#4c2f92] transition-colors hover:bg-[#4c2f92]/10 ${
-                            !p.facebook && "cursor-not-allowed opacity-30"
-                          }`}
-                        >
+                        </IconLink>
+                        <IconLink href={facebookUrl(p.facebook)} label="Facebook">
                           <Facebook className="h-4 w-4" />
-                        </a>
-                        <a
-                          href={ensureProtocol(p.instagram || "")}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`flex items-center justify-center h-9 w-9 rounded-full border border-[#4c2f92] text-[#4c2f92] transition-colors hover:bg-[#4c2f92]/10 ${
-                            !p.instagram && "cursor-not-allowed opacity-30"
-                          }`}
-                        >
+                        </IconLink>
+                        <IconLink href={instagramUrl(p.instagram)} label="Instagram">
                           <Instagram className="h-4 w-4" />
-                        </a>
+                        </IconLink>
                         <ShareButton
                           path={`/directorio?id=${p.id}`}
                           title={p.nombre}

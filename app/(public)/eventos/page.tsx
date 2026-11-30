@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import Image from "next/image";
+import { EventMetaRows } from "@/components/event-meta";
 import { FloatingAddButton } from "@/components/floating-add-button";
 import { RefreshCw, FileEdit, Flag, MoreVertical } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import type { Evento } from "@/lib/types";
 import { listEventsPublic } from "@/app/actions/eventos";
 import { EVENT_ZONAS } from "@/lib/constants/events";
+import { FILTRO_EN_LINEA } from "@/lib/events";
 import { EVENT_TAGS } from "@/lib/constants/event-tags";
 import { getCategories, getZones, getTags } from "@/app/actions/configuracion";
 import { sharedIdFromParam, sortEs, tagKey, uniqueTags } from "@/lib/utils";
@@ -83,18 +85,6 @@ function groupByMonth(events: Evento[]): [string, Evento[]][] {
     map.get(key)!.push(evt);
   }
   return Array.from(map.entries());
-}
-
-/* ── MetaRow helper ── */
-function MetaRow({ icon, text }: { icon: string; text: string }) {
-  return (
-    <div className="flex items-start gap-2.5 min-w-0">
-      <Image src={icon} alt="" width={16} height={16} className="shrink-0 object-contain mt-0.5" />
-      <span className="text-sm text-foreground line-clamp-3 break-words [overflow-wrap:anywhere]" title={text}>
-        {text}
-      </span>
-    </div>
-  );
 }
 
 export default function EventosPage() {
@@ -253,6 +243,7 @@ export default function EventosPage() {
             onChange={(e) => setZona(e.target.value)}
           >
             <option value="">Zona ⌄</option>
+            <option value={FILTRO_EN_LINEA}>En línea</option>
             {allZones.map((z) => (
               <option key={z} value={z}>
                 {z}
@@ -357,19 +348,6 @@ export default function EventosPage() {
                 <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
                   {evts.map((evt) => {
                     const dateBadge = formatDateBadgeRange(evt.fecha_inicio, evt.fecha_fin);
-                    const horarioDisplay = evt.horario_inicio
-                      ? evt.horario_fin
-                        ? `${evt.horario_inicio} - ${evt.horario_fin}`
-                        : evt.horario_inicio
-                      : null;
-
-                    let websiteDisplay: string | null = null;
-                    try {
-                      if (evt.link_externo)
-                        websiteDisplay = new URL(evt.link_externo).hostname.replace("www.", "");
-                    } catch {
-                      websiteDisplay = evt.link_externo;
-                    }
 
                     return (
                       <div key={evt.id} className="flex flex-col">
@@ -459,38 +437,7 @@ export default function EventosPage() {
                         </p>
 
                         {/* Metadata rows */}
-                        <div className="mt-3 space-y-1.5">
-                          {websiteDisplay && (
-                            <MetaRow
-                              icon="/iconos/Directorio_eventos_website.png"
-                              text={websiteDisplay}
-                            />
-                          )}
-                          {horarioDisplay && (
-                            <MetaRow
-                              icon="/iconos/Eventos_horario.png"
-                              text={horarioDisplay}
-                            />
-                          )}
-                          {evt.telefono && (
-                            <MetaRow
-                              icon="/iconos/Directorio_Eventos_telefono.png"
-                              text={evt.telefono}
-                            />
-                          )}
-                          {evt.precios && (
-                            <MetaRow
-                              icon="/iconos/Directorio_Eventos_tag.png"
-                              text={evt.precios}
-                            />
-                          )}
-                          {evt.ubicacion && (
-                            <MetaRow
-                              icon="/iconos/Directorio_evetos_location.png"
-                              text={evt.ubicacion}
-                            />
-                          )}
-                        </div>
+                        <EventMetaRows evt={evt} />
                       </div>
                     );
                   })}
