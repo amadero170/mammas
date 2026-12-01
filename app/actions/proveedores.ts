@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { externalUrl, facebookUrl, instagramUrl } from "@/lib/links";
+import { providerMatches, queryTokens } from "@/lib/search";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Proveedor } from "@/lib/types";
 import { normalizeTagsWithCatalog, syncTagsToCatalog } from "@/app/actions/configuracion";
@@ -374,25 +375,10 @@ export async function listProvidersPublic(
 
   let results = (data ?? []) as Proveedor[];
 
-  // Búsqueda de texto sin importar mayúsculas ni acentos, en campos de texto, tags y categorías
-  const q = filters.q?.trim();
-  if (q) {
-    const qKey = tagKey(q);
-    results = results.filter((p) =>
-      [
-        p.nombre,
-        p.descripcion,
-        p.zona,
-        p.direccion,
-        p.telefono,
-        p.sitio_web,
-        p.instagram,
-        p.facebook,
-        ...(p.tags ?? []),
-        ...(p.categorias ?? []),
-      ].some((field) => field && tagKey(field).includes(qKey))
-    );
-  }
+  // Búsqueda de texto: mismas reglas que el buscador del home (al inicio de palabra,
+  // sin acentos, en nombre, descripción, zona, categorías y tags; no en links ni teléfonos)
+  const tokens = queryTokens(filters.q ?? "");
+  if (tokens.length) results = results.filter((p) => providerMatches(p, tokens));
 
   // Tags (OR): el proveedor debe tener al menos UNO de los tags elegidos.
   // Se compara sin mayúsculas/acentos/espacios para no perder proveedores por diferencias de escritura.
